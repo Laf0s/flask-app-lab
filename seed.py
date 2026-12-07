@@ -60,7 +60,6 @@ def generate_book_cover(
     img = Image.new("RGB", (width, height), bg_dark)
     draw = ImageDraw.Draw(img)
 
-    # Subtle vertical gradient effect
     for y in range(height):
         ratio = y / height
         r = int(bg_dark[0] * (1 - ratio * 0.35) + accent[0] * (ratio * 0.35))
@@ -68,7 +67,6 @@ def generate_book_cover(
         b = int(bg_dark[2] * (1 - ratio * 0.35) + accent[2] * (ratio * 0.35))
         draw.line([(0, y), (width, y)], fill=(r, g, b))
 
-    # Book spine accent bar and decorative frame
     draw.rectangle([0, 0, 24, height], fill=accent)
     draw.rectangle([42, 42, width - 32, height - 42], outline=light_tint, width=2)
     draw.rectangle([58, 120, 140, 126], fill=light_tint)
@@ -78,24 +76,20 @@ def generate_book_cover(
     font_author = _load_font(FONT_CANDIDATES_REGULAR, 24)
     font_footer = _load_font(FONT_CANDIDATES_REGULAR, 18)
 
-    # Genre label
     draw.text((58, 76), genre_name.upper(), fill=light_tint, font=font_badge)
 
-    # Wrapped title
     wrapped_title = textwrap.wrap(title, width=18)[:5]
     y_cursor = 165
     for line in wrapped_title:
         draw.text((58, y_cursor), line, fill=(255, 255, 255), font=font_title)
         y_cursor += 46
 
-    # Author
     wrapped_author = textwrap.wrap(author, width=24)[:2]
     y_author = max(y_cursor + 34, 470)
     for line in wrapped_author:
         draw.text((58, y_author), line, fill=light_tint, font=font_author)
         y_author += 32
 
-    # Footer with brand and year
     draw.line([(58, height - 110), (width - 54, height - 110)], fill=light_tint, width=1)
     footer_text = f"BOOK DIARY  •  {year}" if year else "BOOK DIARY"
     draw.text((58, height - 90), footer_text, fill=light_tint, font=font_footer)
@@ -110,14 +104,12 @@ def seed_database():
     app.config["SQLALCHEMY_ECHO"] = False
     with app.app_context():
         db.engine.echo = False
-        # Clean old generated book covers (keep any product uploads untouched)
         upload_folder = app.config["UPLOAD_FOLDER"]
         os.makedirs(upload_folder, exist_ok=True)
         for fname in os.listdir(upload_folder):
             if fname.startswith("seed_cover_") and fname.endswith(".jpg"):
                 os.remove(os.path.join(upload_folder, fname))
 
-        # Clear Book Diary tables in dependency order
         db.session.execute(db.delete(Comment))
         db.session.execute(post_tags.delete())
         db.session.execute(db.delete(Post))
@@ -129,7 +121,6 @@ def seed_database():
         db.session.execute(db.delete(User))
         db.session.commit()
 
-        # 1. Users + 1:1 UserProfiles
         users_spec = [
             {
                 "username": "andrii_admin",
@@ -187,7 +178,6 @@ def seed_database():
             users[spec["username"]] = u
         db.session.flush()
 
-        # 2. Genres (6)
         genres_spec = [
             ("Програмування та ІТ", "programming-it"),
             ("Фантастика та фентезі", "sci-fi-fantasy"),
@@ -203,7 +193,6 @@ def seed_database():
             genres[slug] = g
         db.session.flush()
 
-        # 3. Books (12) with Pillow-generated covers
         now = datetime.now(timezone.utc)
         books_spec = [
             {
@@ -405,9 +394,7 @@ def seed_database():
             books[spec["key"]] = book
         db.session.flush()
 
-        # 4. UserBook (N:M shelves with rich statuses, progress, ratings, favorites)
         shelves_spec = [
-            # andrii_admin (8 books: 4 finished, 2 reading, 2 want_to_read)
             ("andrii_admin", "clean_code", "finished", 464, 5, True),
             ("andrii_admin", "dune", "finished", 656, 5, True),
             ("andrii_admin", "1984", "finished", 328, 5, True),
@@ -417,7 +404,6 @@ def seed_database():
             ("andrii_admin", "sapiens", "want_to_read", 0, None, False),
             ("andrii_admin", "atomic_habits", "want_to_read", 0, None, False),
 
-            # olena_reader (6 books: 3 finished, 2 reading, 1 want_to_read)
             ("olena_reader", "orient_express", "finished", 288, 5, True),
             ("olena_reader", "tini", "finished", 240, 5, True),
             ("olena_reader", "1984", "finished", 328, 4, False),
@@ -425,14 +411,12 @@ def seed_database():
             ("olena_reader", "misto", "reading", 145, None, False),
             ("olena_reader", "dune", "want_to_read", 0, None, False),
 
-            # maksym_dev (5 books: 3 finished, 1 reading, 1 want_to_read)
             ("maksym_dev", "fluent_python", "finished", 792, 5, True),
             ("maksym_dev", "clean_code", "finished", 464, 4, False),
             ("maksym_dev", "sapiens", "finished", 544, 5, True),
             ("maksym_dev", "ddia", "reading", 412, None, True),
             ("maksym_dev", "brief_history", "want_to_read", 0, None, False),
 
-            # sofiia_books (6 books: 3 finished, 2 reading, 1 want_to_read)
             ("sofiia_books", "atomic_habits", "finished", 320, 5, True),
             ("sofiia_books", "1984", "finished", 328, 5, True),
             ("sofiia_books", "brief_history", "finished", 256, 4, False),
@@ -455,7 +439,6 @@ def seed_database():
             )
             db.session.add(entry)
 
-        # 5. Tags (6)
         tag_names = ["рецензія", "must-read", "програмування", "класика", "детектив", "фантастика"]
         tags = {}
         for tname in tag_names:
@@ -464,7 +447,6 @@ def seed_database():
             tags[tname] = t
         db.session.flush()
 
-        # 6. Reviews (7 Posts linked to Books) + Comments (2-3 per review)
         reviews_spec = [
             {
                 "title": "Чому «Clean Code» залишається актуальним для кожного розробника",

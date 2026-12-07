@@ -168,6 +168,42 @@ class BookDiaryTestCase(unittest.TestCase):
         self.assertEqual(res_comment.status_code, 200)
         self.assertEqual(db.session.query(Comment).count(), 1)
 
+        comment = db.session.scalar(db.select(Comment))
+        res_del = self.client.post(
+            f"/posts/comments/{comment.id}/delete",
+            follow_redirects=True,
+        )
+        self.assertEqual(res_del.status_code, 200)
+        self.assertEqual(db.session.query(Comment).count(), 0)
+
+    def test_account_profile_update_and_reading_stats(self):
+        book = Book(title="1984", author="George Orwell", pages_total=328, genre_id=self.genre.id)
+        db.session.add(book)
+        db.session.flush()
+        db.session.add(
+            UserBook(user_id=self.user.id, book_id=book.id, status="finished", current_page=328, rating=5)
+        )
+        db.session.commit()
+
+        self._login("reader1@example.com", "password123")
+        res_update = self.client.post(
+            "/users/account",
+            data={
+                "bio": "Люблю наукову фантастику",
+                "favorite_genre": "Фантастика",
+                "yearly_goal": 20,
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res_update.status_code, 200)
+        html = res_update.get_data(as_text=True)
+        self.assertIn("shelvesChart", html)
+        self.assertIn("328", html)
+
+        db.session.refresh(self.user.profile)
+        self.assertEqual(self.user.profile.yearly_goal, 20)
+        self.assertEqual(self.user.profile.favorite_genre, "Фантастика")
+
 
 if __name__ == "__main__":
     unittest.main()
