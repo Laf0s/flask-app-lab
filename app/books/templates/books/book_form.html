@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "includes/_formhelpers.html" import render_field %}
+
+{% block title %}{{ title }} | Book Diary{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 760px;">
+  <div class="card card-custom shadow-sm bg-white p-4 p-md-5">
+    <h2 class="h4 fw-bold text-primary mb-3 text-center">{{ title }}</h2>
+
+    {# Швидке автозаповнення через Google Books API #}
+    <div class="bg-light border rounded-3 p-3 mb-4">
+      <label class="form-label small fw-semibold mb-1">
+        <i class="bi bi-cloud-download text-primary me-1"></i>Автозаповнення з Google Books API (за назвою або ISBN)
+      </label>
+      <div class="input-group input-group-sm">
+        <input type="text" id="google-books-query" class="form-control" placeholder="Введіть ISBN або назву книги...">
+        <button type="button" id="google-books-btn" class="btn btn-outline-primary">Знайти</button>
+      </div>
+      <div id="google-books-results" class="list-group mt-2"></div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="row g-3">
+        <div class="col-md-7">{{ render_field(form.title) }}</div>
+        <div class="col-md-5">{{ render_field(form.author) }}</div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-4">{{ render_field(form.isbn) }}</div>
+        <div class="col-md-4">{{ render_field(form.genre_id, class="form-select") }}</div>
+        <div class="col-md-2">{{ render_field(form.pages_total) }}</div>
+        <div class="col-md-2">{{ render_field(form.published_year) }}</div>
+      </div>
+
+      {{ render_field(form.description) }}
+      {{ render_field(form.cover) }}
+
+      <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+        <a href="{{ url_for('books.catalog') }}" class="btn btn-outline-secondary rounded-pill px-4">Скасувати</a>
+        {{ form.submit(class="btn btn-primary rounded-pill px-4 fw-medium") }}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
+<script>
+  let bookEditor = null;
+  const editorEl = document.querySelector('#book-editor');
+  if (editorEl && window.ClassicEditor) {
+    ClassicEditor.create(editorEl).then(ed => { bookEditor = ed; }).catch(() => {});
+  }
+
+  document.getElementById('google-books-btn')?.addEventListener('click', async () => {
+    const q = document.getElementById('google-books-query').value.trim();
+    const box = document.getElementById('google-books-results');
+    if (!q) return;
+    box.innerHTML = '<div class="list-group-item small text-muted">Пошук у Google Books...</div>';
+
+    const resp = await fetch(`/api/google-books?q=${encodeURIComponent(q)}`);
+    const data = await resp.json();
+    box.innerHTML = '';
+
+    if (!data.items || data.items.length === 0) {
+      box.innerHTML = '<div class="list-group-item small text-muted">Нічого не знайдено.</div>';
+      return;
+    }
+
+    data.items.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'list-group-item list-group-item-action small';
+      btn.textContent = `${item.title} — ${item.author} (${item.pages_total} стор.)`;
+      btn.onclick = () => {
+        document.getElementById('title').value = item.title || '';
+        document.getElementById('author').value = item.author || '';
+        document.getElementById('isbn').value = item.isbn || '';
+        document.getElementById('pages_total').value = item.pages_total || 100;
+        if (item.published_year) document.getElementById('published_year').value = item.published_year;
+        if (bookEditor) {
+          bookEditor.setData(item.description || '');
+        } else {
+          document.getElementById('book-editor').value = item.description || '';
+        }
+        box.innerHTML = '';
+      };
+      box.appendChild(btn);
+    });
+  });
+</script>
+{% endblock %}

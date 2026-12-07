@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} | Book Diary{% endblock %}
+
+{% block content %}
+<div class="container py-3" style="max-width: 920px;">
+  <a href="{{ url_for('books.catalog') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 mb-3">
+    &larr; До каталогу
+  </a>
+
+  <div class="card card-custom shadow-sm bg-white p-4 mb-4">
+    <div class="row g-4">
+      <div class="col-md-4 text-center">
+        {% if book.cover_image %}
+          <img src="{{ url_for('static', filename=book.cover_image) }}" alt="{{ book.title }}" class="img-fluid rounded-3 shadow-sm" style="max-height: 340px;">
+        {% else %}
+          <div class="bg-light rounded-3 d-flex align-items-center justify-content-center text-muted border" style="height: 300px;">
+            <div>
+              <i class="bi bi-book fs-1 d-block mb-2"></i>
+              <span>Без обкладинки</span>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-8">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          {% if book.genre %}
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill">{{ book.genre.name }}</span>
+          {% endif %}
+          {% if book.average_rating %}
+            <span class="badge bg-warning-subtle text-dark border border-warning px-3 py-2 rounded-pill">
+              <i class="bi bi-star-fill text-warning me-1"></i>Рейтинг: {{ book.average_rating }} / 5
+            </span>
+          {% endif %}
+        </div>
+
+        <h1 class="h3 fw-bold mb-1">{{ book.title }}</h1>
+        <p class="text-secondary fs-5 mb-3">{{ book.author }}</p>
+
+        <div class="row text-muted small mb-3">
+          <div class="col-sm-4"><strong>Сторінок:</strong> {{ book.pages_total }}</div>
+          <div class="col-sm-4"><strong>Рік:</strong> {{ book.published_year or '—' }}</div>
+          <div class="col-sm-4"><strong>ISBN:</strong> {{ book.isbn or '—' }}</div>
+        </div>
+
+        {% if book.description %}
+          <div class="text-secondary mb-4">{{ book.description | safe }}</div>
+        {% endif %}
+
+        {% if current_user.is_authenticated %}
+          <div class="p-3 bg-light rounded-3 border mb-3">
+            <div class="fw-semibold small mb-2">Мій трекінг читання:</div>
+            <div class="row g-2 align-items-center">
+              <div class="col-sm-4">
+                <select class="form-select form-select-sm js-shelf-select" data-book-id="{{ book.id }}">
+                  <option value="">Не на полиці</option>
+                  <option value="want_to_read" {% if user_entry and user_entry.status == 'want_to_read' %}selected{% endif %}>Хочу прочитати</option>
+                  <option value="reading" {% if user_entry and user_entry.status == 'reading' %}selected{% endif %}>Читаю</option>
+                  <option value="finished" {% if user_entry and user_entry.status == 'finished' %}selected{% endif %}>Прочитано</option>
+                </select>
+              </div>
+              <div class="col-sm-5">
+                <div class="input-group input-group-sm">
+                  <input type="number" min="0" max="{{ book.pages_total }}" value="{{ user_entry.current_page if user_entry else 0 }}"
+                         class="form-control" id="page-input-{{ book.id }}">
+                  <button type="button" class="btn btn-success js-save-progress" data-book-id="{{ book.id }}">Зберегти стор.</button>
+                </div>
+              </div>
+              <div class="col-sm-3 d-flex gap-1">
+                <select class="form-select form-select-sm js-rating-select" data-book-id="{{ book.id }}">
+                  <option value="">Оцінка</option>
+                  {% for r in range(1, 6) %}
+                    <option value="{{ r }}" {% if user_entry and user_entry.rating == r %}selected{% endif %}>{{ r }} ★</option>
+                  {% endfor %}
+                </select>
+                <button type="button" class="btn btn-sm {% if user_entry and user_entry.is_favorite %}btn-warning{% else %}btn-outline-warning{% endif %} js-fav-btn" data-book-id="{{ book.id }}">
+                  <i class="bi bi-heart-fill"></i>
+                </button>
+              </div>
+            </div>
+            {% set pct = user_entry.progress_percent if user_entry else 0 %}
+            <div class="progress mt-2" style="height: 8px;">
+              <div id="bar-{{ book.id }}" class="progress-bar bg-success" style="width: {{ pct }}%"></div>
+            </div>
+            <div class="small text-muted mt-1" id="pct-label-{{ book.id }}">Прогрес: {{ pct }}%</div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('posts.create_post', book_id=book.id) }}" class="btn btn-primary btn-sm rounded-pill px-3">
+              <i class="bi bi-chat-square-quote me-1"></i> Написати рецензію
+            </a>
+            {% if current_user.is_admin or book.added_by_id == current_user.id %}
+              <a href="{{ url_for('books.edit_book', book_id=book.id) }}" class="btn btn-outline-warning btn-sm rounded-pill px-3">Редагувати</a>
+              <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" onsubmit="return confirm('Видалити цю книгу?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">Видалити</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Рецензії читачів на книгу #}
+  <div class="card card-custom shadow-sm bg-white p-4">
+    <h4 class="h5 fw-bold mb-3">Рецензії та враження читачів ({{ reviews|length }})</h4>
+    {% if not reviews %}
+      <p class="text-muted small mb-0">До цієї книги ще немає рецензій. Станьте першим!</p>
+    {% else %}
+      <div class="d-flex flex-column gap-3">
+        {% for rev in reviews %}
+          <div class="border rounded-3 p-3 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <a href="{{ url_for('posts.detail_post', id=rev.id) }}" class="fw-bold text-decoration-none">{{ rev.title }}</a>
+              <span class="text-muted small">{{ rev.user.username }} &bull; {{ rev.posted.strftime('%d.%m.%Y') }}</span>
+            </div>
+            <div class="text-secondary small">{{ rev.content | striptags | truncate(200) }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/books.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Мої полиці | Book Diary{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="bi bi-bookmark-star text-primary me-2"></i>Моя бібліотека</h2>
+      <p class="text-muted small mb-0">Відстеження прогресу читання та особисті полиці</p>
+    </div>
+    <a href="{{ url_for('books.catalog') }}" class="btn btn-outline-primary rounded-pill px-3">До загального каталогу</a>
+  </div>
+
+  <div class="btn-group mb-4 flex-wrap" role="group">
+    <a href="{{ url_for('books.my_library', status='all') }}" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">Усі</a>
+    <a href="{{ url_for('books.my_library', status='reading') }}" class="btn btn-sm {% if status_filter == 'reading' %}btn-primary{% else %}btn-outline-primary{% endif %}">Читаю</a>
+    <a href="{{ url_for('books.my_library', status='want_to_read') }}" class="btn btn-sm {% if status_filter == 'want_to_read' %}btn-primary{% else %}btn-outline-primary{% endif %}">Хочу прочитати</a>
+    <a href="{{ url_for('books.my_library', status='finished') }}" class="btn btn-sm {% if status_filter == 'finished' %}btn-primary{% else %}btn-outline-primary{% endif %}">Прочитано</a>
+    <a href="{{ url_for('books.my_library', status='favorites') }}" class="btn btn-sm {% if status_filter == 'favorites' %}btn-warning{% else %}btn-outline-warning text-dark{% endif %}">Обране</a>
+  </div>
+
+  {% if not entries %}
+    <div class="alert alert-light border text-center py-4">
+      На цій полиці поки немає книг. Оберіть книги в <a href="{{ url_for('books.catalog') }}">каталозі</a>.
+    </div>
+  {% else %}
+    <div class="row g-3">
+      {% for entry in entries %}
+        <div class="col-12">
+          <div class="card card-custom p-3 shadow-sm bg-white">
+            <div class="row align-items-center g-3">
+              <div class="col-md-5">
+                <a href="{{ url_for('books.detail_book', book_id=entry.book.id) }}" class="fw-bold text-decoration-none fs-5">
+                  {{ entry.book.title }}
+                </a>
+                <div class="text-muted small">{{ entry.book.author }} &bull; {{ entry.book.pages_total }} стор.</div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>Прогрес: <strong id="pages-label-{{ entry.book.id }}">{{ entry.current_page }} / {{ entry.book.pages_total }}</strong></span>
+                  <span id="pct-label-{{ entry.book.id }}">{{ entry.progress_percent }}%</span>
+                </div>
+                <div class="progress mb-2" style="height: 8px;">
+                  <div id="bar-{{ entry.book.id }}" class="progress-bar bg-success" style="width: {{ entry.progress_percent }}%"></div>
+                </div>
+                <div class="input-group input-group-sm">
+                  <input type="number" min="0" max="{{ entry.book.pages_total }}" value="{{ entry.current_page }}"
+                         class="form-control" id="page-input-{{ entry.book.id }}">
+                  <button type="button" class="btn btn-outline-success js-save-progress" data-book-id="{{ entry.book.id }}">
+                    Оновити стор.
+                  </button>
+                </div>
+              </div>
+
+              <div class="col-md-3 d-flex flex-column gap-2">
+                <select class="form-select form-select-sm js-shelf-select" data-book-id="{{ entry.book.id }}">
+                  <option value="want_to_read" {% if entry.status == 'want_to_read' %}selected{% endif %}>Хочу прочитати</option>
+                  <option value="reading" {% if entry.status == 'reading' %}selected{% endif %}>Читаю</option>
+                  <option value="finished" {% if entry.status == 'finished' %}selected{% endif %}>Прочитано</option>
+                </select>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm js-rating-select" data-book-id="{{ entry.book.id }}">
+                    <option value="">Оцінка...</option>
+                    {% for r in range(1, 6) %}
+                      <option value="{{ r }}" {% if entry.rating == r %}selected{% endif %}>{{ r }} ★</option>
+                    {% endfor %}
+                  </select>
+                  <button type="button" class="btn btn-sm {% if entry.is_favorite %}btn-warning{% else %}btn-outline-warning{% endif %} js-fav-btn" data-book-id="{{ entry.book.id }}" title="В обране">
+                    <i class="bi bi-heart-fill"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/books.js') }}"></script>
+{% endblock %}

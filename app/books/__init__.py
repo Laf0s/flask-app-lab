@@ -6,3 +6,5 @@ books_bp = Blueprint(
     template_folder="templates/books",
     url_prefix="/books"
 )
+
+from . import views
