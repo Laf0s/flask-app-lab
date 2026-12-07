@@ -44,6 +44,9 @@ def search_google_books(query: str, max_results: int = 6) -> list[dict]:
 
     url = "https://www.googleapis.com/books/v1/volumes"
     params = {"q": query.strip(), "maxResults": max_results}
+    api_key = current_app.config.get("GOOGLE_BOOKS_API_KEY") or os.environ.get("GOOGLE_BOOKS_API_KEY")
+    if api_key:
+        params["key"] = api_key
 
     try:
         resp = requests.get(url, params=params, timeout=5)
