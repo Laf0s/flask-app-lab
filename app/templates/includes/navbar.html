@@ -44,6 +44,13 @@
 
         <ul class="navbar-nav ms-auto align-items-lg-center gap-2 mt-2 mt-lg-0">
           {% if current_user.is_authenticated %}
+            {% if current_user.is_admin %}
+            <li class="nav-item">
+              <a class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold" href="/admin">
+                <i class="bi bi-shield-lock-fill me-1"></i> Admin
+              </a>
+            </li>
+            {% endif %}
             <li class="nav-item">
               <a class="nav-link {% if request.endpoint == 'users.account' %}active fw-semibold text-info{% endif %}" href="{{ url_for('users.account') }}">
                 <i class="bi bi-person-circle me-1"></i> Account ({{ current_user.username }})

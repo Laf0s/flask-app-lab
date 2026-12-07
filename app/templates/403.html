@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}403 — Доступ заборонено{% endblock %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <h1 class="display-4 text-warning fw-bold">403</h1>
+    <h2>Доступ заборонено</h2>
+    <p class="lead text-secondary">У вас недостатньо прав для перегляду цієї сторінки або виконання цієї дії.</p>
+    <a href="{{ url_for('books.catalog') }}" class="btn btn-primary rounded-pill px-4 mt-3">Перейти до каталогу книг</a>
+</div>
+{% endblock %}

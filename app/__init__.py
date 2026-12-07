@@ -72,6 +72,13 @@ def create_app(config_name: str = None) -> Flask:
         from .api import api_bp
         app.register_blueprint(api_bp)
 
+        from .admin import init_admin
+        init_admin(app, db)
+
+        @app.errorhandler(403)
+        def forbidden(e):
+            return render_template("403.html"), 403
+
         @app.errorhandler(404)
         def not_found(e):
             return render_template("404.html"), 404
