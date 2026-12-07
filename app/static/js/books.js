@@ -1,18 +1,31 @@
+function getCsrfHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  const tokenMeta = document.querySelector('meta[name="csrf-token"]');
+  if (tokenMeta && tokenMeta.content) {
+    headers["X-CSRFToken"] = tokenMeta.content;
+  }
+  return headers;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".js-shelf-select").forEach((select) => {
     select.addEventListener("change", async () => {
       const bookId = select.dataset.bookId;
-      const resp = await fetch(`/api/books/${bookId}/shelf`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: select.value }),
-      });
-      if (!resp.ok) {
-        alert("Помилка оновлення полиці.");
-        return;
+      try {
+        const resp = await fetch(`/api/books/${bookId}/shelf`, {
+          method: "POST",
+          headers: getCsrfHeaders(),
+          body: JSON.stringify({ status: select.value }),
+        });
+        if (!resp.ok) {
+          alert("Помилка оновлення полиці.");
+          return;
+        }
+        const data = await resp.json();
+        updateProgressUI(bookId, data);
+      } catch {
+        alert("Помилка з'єднання із сервером.");
       }
-      const data = await resp.json();
-      updateProgressUI(bookId, data);
     });
   });
 
@@ -22,44 +35,56 @@ document.addEventListener("DOMContentLoaded", () => {
       const input = document.getElementById(`page-input-${bookId}`);
       if (!input) return;
 
-      const resp = await fetch(`/api/books/${bookId}/progress`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ current_page: Number(input.value) }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        alert(data.error || "Помилка оновлення сторінок.");
-        return;
+      try {
+        const resp = await fetch(`/api/books/${bookId}/progress`, {
+          method: "PATCH",
+          headers: getCsrfHeaders(),
+          body: JSON.stringify({ current_page: Number(input.value) }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "Помилка оновлення сторінок.");
+          return;
+        }
+        updateProgressUI(bookId, data);
+      } catch {
+        alert("Помилка з'єднання із сервером.");
       }
-      updateProgressUI(bookId, data);
     });
   });
 
   document.querySelectorAll(".js-rating-select").forEach((select) => {
     select.addEventListener("change", async () => {
       const bookId = select.dataset.bookId;
-      const resp = await fetch(`/api/books/${bookId}/progress`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating: select.value }),
-      });
-      if (!resp.ok) alert("Помилка збереження оцінки.");
+      try {
+        const resp = await fetch(`/api/books/${bookId}/progress`, {
+          method: "PATCH",
+          headers: getCsrfHeaders(),
+          body: JSON.stringify({ rating: select.value }),
+        });
+        if (!resp.ok) alert("Помилка збереження оцінки.");
+      } catch {
+        alert("Помилка з'єднання із сервером.");
+      }
     });
   });
 
   document.querySelectorAll(".js-fav-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const bookId = btn.dataset.bookId;
-      const resp = await fetch(`/api/books/${bookId}/progress`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ toggle_favorite: true }),
-      });
-      if (!resp.ok) return;
-      const data = await resp.json();
-      btn.classList.toggle("btn-warning", data.is_favorite);
-      btn.classList.toggle("btn-outline-warning", !data.is_favorite);
+      try {
+        const resp = await fetch(`/api/books/${bookId}/progress`, {
+          method: "PATCH",
+          headers: getCsrfHeaders(),
+          body: JSON.stringify({ toggle_favorite: true }),
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        btn.classList.toggle("btn-warning", data.is_favorite);
+        btn.classList.toggle("btn-outline-warning", !data.is_favorite);
+      } catch {
+        alert("Помилка з'єднання із сервером.");
+      }
     });
   });
 });
@@ -82,5 +107,9 @@ function updateProgressUI(bookId, data) {
 
     const input = document.getElementById(`page-input-${bookId}`);
     if (input) input.value = data.current_page;
+  }
+  if (typeof data.status === "string") {
+    const shelfSelect = document.querySelector(`.js-shelf-select[data-book-id="${bookId}"]`);
+    if (shelfSelect) shelfSelect.value = data.status;
   }
 }

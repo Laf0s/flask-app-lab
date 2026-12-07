@@ -94,6 +94,7 @@
             </div>
             {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == c.user_id) %}
               <form method="POST" action="{{ url_for('posts.delete_comment', comment_id=c.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-link text-danger btn-sm p-0" title="Видалити"><i class="bi bi-trash"></i></button>
               </form>
             {% endif %}

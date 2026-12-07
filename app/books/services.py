@@ -2,7 +2,7 @@ import os
 import uuid
 import requests
 import bleach
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from flask import current_app
 
 ALLOWED_TAGS = [
@@ -26,11 +26,14 @@ def save_book_cover(image_file) -> str | None:
     unique_filename = f"book_{uuid.uuid4().hex}.jpg"
     file_path = os.path.join(upload_folder, unique_filename)
 
-    img = Image.open(image_file)
-    if img.mode in ("RGBA", "P", "LA"):
-        img = img.convert("RGB")
-    img.thumbnail((600, 900))
-    img.save(file_path, format="JPEG", quality=85, optimize=True)
+    try:
+        img = Image.open(image_file)
+        if img.mode in ("RGBA", "P", "LA"):
+            img = img.convert("RGB")
+        img.thumbnail((600, 900))
+        img.save(file_path, format="JPEG", quality=85, optimize=True)
+    except (UnidentifiedImageError, OSError):
+        return None
 
     return f"uploads/{unique_filename}"
 

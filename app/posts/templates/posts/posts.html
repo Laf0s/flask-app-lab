@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Публікації | Андрій Яцишин{% endblock %}
+{% block title %}Рецензії та публікації | Book Diary{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('.static', filename='css/posts.css') }}">
@@ -10,27 +10,31 @@
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center posts-header gap-2">
         <div>
-            <h2 class="fw-bold mb-1">Публікації та статті</h2>
-            <p class="text-muted mb-0 small">Новини, нотатки з розробки та технічні матеріали</p>
+            <h2 class="fw-bold mb-1"><i class="bi bi-chat-square-quote text-primary me-2"></i>Рецензії та публікації</h2>
+            <p class="text-muted mb-0 small">Враження читачів, огляди книг та літературні нотатки</p>
         </div>
+        {% if current_user.is_authenticated %}
         <a href="{{ url_for('posts.create_post') }}" class="btn btn-primary rounded-pill px-4 shadow-sm">
-            <i class="bi bi-plus-lg me-1"></i> Add Post
+            <i class="bi bi-plus-lg me-1"></i> Написати рецензію
         </a>
+        {% endif %}
     </div>
 
     {% set category_labels = {
-        'news': 'Новини',
-        'publication': 'Публікація',
-        'tech': 'Технології',
+        'news': 'Новини літератури',
+        'publication': 'Рецензія',
+        'tech': 'Добірки та нотатки',
         'other': 'Інше'
     } %}
 
     {% if not posts %}
         <div class="text-center py-5 bg-white rounded-4 border shadow-sm">
-            <h5 class="text-secondary fw-normal mb-3">Активних публікацій поки немає</h5>
+            <h5 class="text-secondary fw-normal mb-3">Активних рецензій поки немає</h5>
+            {% if current_user.is_authenticated %}
             <a href="{{ url_for('posts.create_post') }}" class="btn btn-outline-primary rounded-pill px-4">
-                Створити перший пост
+                Створити першу рецензію
             </a>
+            {% endif %}
         </div>
     {% else %}
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
@@ -38,9 +42,15 @@
             <div class="col">
                 <article class="card h-100 shadow-sm post-card d-flex flex-column">
                     <div class="post-card-img-wrapper">
-                        <img src="{{ url_for('.static', filename='img/default.jpg') }}"
-                             class="post-card-img"
-                             alt="{{ post.title }}">
+                        {% if post.book and post.book.cover_image %}
+                            <img src="{{ url_for('static', filename=post.book.cover_image) }}"
+                                 class="post-card-img"
+                                 alt="{{ post.book.title }}">
+                        {% else %}
+                            <img src="{{ url_for('.static', filename='img/default.jpg') }}"
+                                 class="post-card-img"
+                                 alt="{{ post.title }}">
+                        {% endif %}
                         <span class="post-category-badge">
                             {{ category_labels.get(post.category, post.category) }}
                         </span>
@@ -49,12 +59,18 @@
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="post-meta mb-2 d-flex justify-content-between">
                             <span><i class="bi bi-person me-1"></i>{{ post.user.username }}</span>
-                            <span><i class="bi bi-calendar3 me-1"></i>{{ post.posted.strftime('%d.%m.%Y %H:%M') if post.posted else '' }}</span>
+                            <span><i class="bi bi-calendar3 me-1"></i>{{ post.posted.strftime('%d.%m.%Y') if post.posted else '' }}</span>
                         </div>
+
+                        {% if post.book %}
+                            <a href="{{ url_for('books.detail_book', book_id=post.book.id) }}" class="text-decoration-none small text-primary fw-semibold mb-1">
+                                <i class="bi bi-book me-1"></i>{{ post.book.title }}
+                            </a>
+                        {% endif %}
 
                         <h5 class="card-title fw-bold text-dark mb-2">{{ post.title }}</h5>
                         <p class="card-text text-secondary small mb-3">
-                            {{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}
+                            {{ post.content | striptags | truncate(120) }}
                         </p>
                         {% if post.tags %}
                         <div class="mb-3 d-flex flex-wrap gap-1">
@@ -64,17 +80,42 @@
                         </div>
                         {% endif %}
 
-                        <div class="mt-auto pt-2">
+                        <div class="mt-auto pt-2 d-flex justify-content-between align-items-center gap-2">
                             <a href="{{ url_for('posts.detail_post', id=post.id) }}"
-                               class="btn btn-outline-primary btn-sm rounded-pill px-3 w-100">
-                                Переглянути пост
+                               class="btn btn-outline-primary btn-sm rounded-pill px-3 flex-grow-1">
+                                Читати рецензію
                             </a>
+                            <span class="text-muted small" title="Коментарі">
+                                <i class="bi bi-chat-dots me-1"></i>{{ post.comments|length }}
+                            </span>
                         </div>
                     </div>
                 </article>
             </div>
             {% endfor %}
         </div>
+
+        {% if pagination and pagination.pages > 1 %}
+        <nav class="mt-4 d-flex justify-content-center" aria-label="Навігація по сторінках рецензій">
+            <ul class="pagination">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('posts.list_posts', page=pagination.prev_num) }}">Попередня</a>
+                </li>
+                {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('posts.list_posts', page=p) }}">{{ p }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('posts.list_posts', page=pagination.next_num) }}">Наступна</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}

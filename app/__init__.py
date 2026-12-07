@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from .config import config_map
 from sqlalchemy import MetaData
 from flask_bcrypt import Bcrypt
+from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
@@ -28,6 +29,7 @@ migrate = Migrate()
 bcrypt = Bcrypt()
 login_manager = LoginManager()
 mail = Mail()
+csrf = CSRFProtect()
 
 
 def create_app(config_name: str = None) -> Flask:
@@ -44,6 +46,7 @@ def create_app(config_name: str = None) -> Flask:
     bcrypt.init_app(app)
     login_manager.init_app(app)
     mail.init_app(app)
+    csrf.init_app(app)
 
     login_manager.login_view = "users.login"
     login_manager.login_message = "Будь ласка, увійдіть, щоб отримати доступ до цієї сторінки."
@@ -82,5 +85,10 @@ def create_app(config_name: str = None) -> Flask:
         @app.errorhandler(404)
         def not_found(e):
             return render_template("404.html"), 404
+
+        @app.errorhandler(500)
+        def internal_error(e):
+            db.session.rollback()
+            return render_template("500.html"), 500
 
     return app

@@ -1,18 +1,61 @@
 {% extends 'base.html' %}
 
-{% block title %} Homepage | Home {% endblock %}
+{% block title %}Book Diary | Головна{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card card-custom p-4 shadow-sm text-center">
-            <h2 class="fw-bold text-primary mb-3">Головна сторінка (Homepage)</h2>
-            <p class="fs-5 text-secondary">Інформація про ваш браузер (User-Agent):</p>
-            <div class="alert alert-light border p-3 text-start font-monospace small">
+<div class="row justify-content-center g-4">
+    <div class="col-lg-10">
+        <div class="card card-custom p-4 p-md-5 shadow-sm bg-white text-center mb-4">
+            <h1 class="fw-bold text-primary mb-2"><i class="bi bi-journal-bookmark-fill me-2"></i>Book Diary</h1>
+            <p class="fs-5 text-secondary mb-4">Вебзастосунок обліку особистої бібліотеки, трекінгу читання та книжкових рецензій</p>
+
+            <div class="row g-3 text-start">
+                <div class="col-md-6 col-lg-3">
+                    <a href="{{ url_for('books.catalog') }}" class="card card-custom h-100 p-3 text-decoration-none text-dark bg-light">
+                        <div class="fs-3 text-primary mb-2"><i class="bi bi-book-half"></i></div>
+                        <h6 class="fw-bold mb-1">Каталог книг</h6>
+                        <p class="small text-muted mb-0">Пошук, фільтрація за жанрами та сортування</p>
+                    </a>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <a href="{{ url_for('books.my_library') }}" class="card card-custom h-100 p-3 text-decoration-none text-dark bg-light">
+                        <div class="fs-3 text-success mb-2"><i class="bi bi-bookmark-star"></i></div>
+                        <h6 class="fw-bold mb-1">Мої полиці</h6>
+                        <p class="small text-muted mb-0">Прогрес читання, оцінки та обрані книги</p>
+                    </a>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <a href="{{ url_for('posts.list_posts') }}" class="card card-custom h-100 p-3 text-decoration-none text-dark bg-light">
+                        <div class="fs-3 text-info mb-2"><i class="bi bi-chat-square-quote"></i></div>
+                        <h6 class="fw-bold mb-1">Рецензії</h6>
+                        <p class="small text-muted mb-0">Відгуки на книги, теги та коментарі</p>
+                    </a>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <a href="{{ url_for('users.account') }}" class="card card-custom h-100 p-3 text-decoration-none text-dark bg-light">
+                        <div class="fs-3 text-warning mb-2"><i class="bi bi-person-badge"></i></div>
+                        <h6 class="fw-bold mb-1">Профіль читача</h6>
+                        <p class="small text-muted mb-0">Річна ціль, статистика та діаграма</p>
+                    </a>
+                </div>
+            </div>
+
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <div class="mt-4">
+                <a href="/admin" class="btn btn-warning rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-shield-lock-fill me-1"></i> Відкрити адмін-панель
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card card-custom p-4 shadow-sm bg-white text-center">
+            <h5 class="fw-bold text-secondary mb-2">Інформація про ваш браузер (User-Agent)</h5>
+            <div class="alert alert-light border p-3 text-start font-monospace small mb-3">
                 {{ agent }}
             </div>
-            <div class="mt-3">
-                <a href="{{ url_for('main.resume') }}" class="btn btn-outline-primary btn-sm rounded-pill px-4">Назад до резюме</a>
+            <div>
+                <a href="{{ url_for('main.resume') }}" class="btn btn-outline-primary btn-sm rounded-pill px-4">Перейти до резюме</a>
             </div>
         </div>
     </div>

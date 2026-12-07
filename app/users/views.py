@@ -1,3 +1,4 @@
+from urllib.parse import urlparse
 from flask import request, render_template, redirect, url_for, flash, make_response
 from flask_login import login_user, logout_user, login_required, current_user
 from flask_mail import Message
@@ -68,6 +69,9 @@ def login():
         if user and user.check_password(password):
             login_user(user, remember=form.remember.data)
             flash("You logged in successfully!", "success")
+            next_page = request.args.get("next", "")
+            if next_page and urlparse(next_page).netloc == "" and next_page.startswith("/"):
+                return redirect(next_page)
             return redirect(url_for("users.account"))
         else:
             flash("Невірний email або пароль! Спробуйте ще раз.", "danger")

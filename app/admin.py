@@ -1,4 +1,4 @@
-from flask import redirect, url_for, request
+from flask import redirect, url_for, request, abort
 from flask_admin import Admin, AdminIndexView
 from flask_admin.contrib.sqla import ModelView
 from flask_login import current_user
@@ -11,7 +11,6 @@ class SecureAdminIndexView(AdminIndexView):
     def inaccessible_callback(self, name, **kwargs):
         if not current_user.is_authenticated:
             return redirect(url_for("users.login", next=request.url))
-        from flask import abort
         abort(403)
 
 
@@ -25,7 +24,6 @@ class SecureModelView(ModelView):
     def inaccessible_callback(self, name, **kwargs):
         if not current_user.is_authenticated:
             return redirect(url_for("users.login", next=request.url))
-        from flask import abort
         abort(403)
 
 
@@ -58,12 +56,12 @@ def init_admin(app, db):
         name="Book Diary Admin",
         index_view=SecureAdminIndexView(url="/admin", name="Панель"),
     )
-    admin.add_view(UserAdminView(User, db.session, name="Користувачі"))
-    admin.add_view(SecureModelView(UserProfile, db.session, name="Профілі (1:1)"))
-    admin.add_view(BookAdminView(Book, db.session, name="Книги"))
-    admin.add_view(SecureModelView(Genre, db.session, name="Жанри"))
-    admin.add_view(SecureModelView(UserBook, db.session, name="Полиці читання (N:M)"))
-    admin.add_view(PostAdminView(Post, db.session, name="Рецензії / Пости"))
-    admin.add_view(SecureModelView(Tag, db.session, name="Теги"))
-    admin.add_view(SecureModelView(Comment, db.session, name="Коментарі"))
+    admin.add_view(UserAdminView(User, db, name="Користувачі"))
+    admin.add_view(SecureModelView(UserProfile, db, name="Профілі (1:1)"))
+    admin.add_view(BookAdminView(Book, db, name="Книги"))
+    admin.add_view(SecureModelView(Genre, db, name="Жанри"))
+    admin.add_view(SecureModelView(UserBook, db, name="Полиці читання (N:M)"))
+    admin.add_view(PostAdminView(Post, db, name="Рецензії / Пости"))
+    admin.add_view(SecureModelView(Tag, db, name="Теги"))
+    admin.add_view(SecureModelView(Comment, db, name="Коментарі"))
     return admin

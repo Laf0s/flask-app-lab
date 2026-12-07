@@ -93,6 +93,7 @@
             {% if current_user.is_admin or book.added_by_id == current_user.id %}
               <a href="{{ url_for('books.edit_book', book_id=book.id) }}" class="btn btn-outline-warning btn-sm rounded-pill px-3">Редагувати</a>
               <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" onsubmit="return confirm('Видалити цю книгу?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">Видалити</button>
               </form>
             {% endif %}

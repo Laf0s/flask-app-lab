@@ -1,18 +1,113 @@
 {% extends "base.html" %}
+{% from "includes/_formhelpers.html" import render_field %}
 
 {% block title %}Account | {{ user.username }}{% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 720px;">
-  <div class="card border-0 shadow-sm p-4 p-md-5 bg-white rounded-3 mb-3">
-    <h1 class="display-6 fw-bold mb-2">Welcome, {{ user.username }}!</h1>
-    <p class="fs-5 text-secondary mb-3">You have successfully logged in to your profile.</p>
-    <p class="fs-5 mb-0"><strong>Email:</strong> {{ user.email }}</p>
+<div class="container py-3" style="max-width: 960px;">
+  <div class="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Welcome, {{ user.username }}!</h1>
+        <p class="text-secondary mb-0">
+          <strong>Email:</strong> {{ user.email }}
+          {% if user.is_admin %}
+            <span class="badge bg-danger ms-2">Адміністратор</span>
+          {% endif %}
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('books.my_library') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+          <i class="bi bi-bookmark-heart me-1"></i>Мої полиці
+        </a>
+        {% if user.is_admin %}
+          <a href="/admin" class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold">
+            <i class="bi bi-shield-lock-fill me-1"></i>Адмін-панель
+          </a>
+        {% endif %}
+        <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Cookies & Тема</a>
+        <a href="{{ url_for('users.logout') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <div class="d-flex justify-content-between small mb-1">
+        <span class="fw-semibold">Річна ціль читання: {{ stats.finished }} з {{ user.profile.yearly_goal }} книг</span>
+        <span class="fw-bold text-primary">{{ goal_percent }}%</span>
+      </div>
+      <div class="progress" style="height: 10px;">
+        <div class="progress-bar bg-primary" style="width: {{ goal_percent }}%"></div>
+      </div>
+    </div>
   </div>
 
-  <div class="d-flex gap-2">
-    <a href="{{ url_for('users.logout') }}" class="btn btn-danger px-4">Logout</a>
-    <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary px-4">Cookies & Тема</a>
+  {# Картки статистики #}
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-success">{{ stats.finished }}</div>
+        <div class="small text-muted">Прочитано книг</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-primary">{{ stats.reading }}</div>
+        <div class="small text-muted">Читаю зараз</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-info">{{ stats.pages_read }}</div>
+        <div class="small text-muted">Прочитано сторінок</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-warning">{{ stats.reviews_count }}</div>
+        <div class="small text-muted">Написано рецензій</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-5">
+      <div class="card card-custom p-4 bg-white shadow-sm h-100">
+        <h5 class="fw-bold mb-3">Розподіл полиць</h5>
+        <canvas id="shelvesChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="col-md-7">
+      <div class="card card-custom p-4 bg-white shadow-sm h-100">
+        <h5 class="fw-bold mb-3">Читацький профіль (One-to-One)</h5>
+        <form method="POST">
+          {{ form.hidden_tag() }}
+          {{ render_field(form.favorite_genre) }}
+          {{ render_field(form.yearly_goal) }}
+          {{ render_field(form.bio) }}
+          {{ form.submit(class="btn btn-primary rounded-pill px-4") }}
+        </form>
+      </div>
+    </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const ctx = document.getElementById('shelvesChart');
+  if (ctx && window.Chart) {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Хочу прочитати', 'Читаю', 'Прочитано'],
+        datasets: [{
+          data: [{{ stats.want_to_read }}, {{ stats.reading }}, {{ stats.finished }}],
+          backgroundColor: ['#6c757d', '#0d6efd', '#198754']
+        }]
+      }
+    });
+  }
+</script>
 {% endblock %}

@@ -110,7 +110,7 @@ def update_progress(book_id: int):
         if page >= book.pages_total:
             entry.status = "finished"
             entry.finished_at = now
-        elif page > 0 and entry.status == "want_to_read":
+        elif page > 0 and entry.status in ("want_to_read", "finished"):
             entry.status = "reading"
             if not entry.started_at:
                 entry.started_at = now

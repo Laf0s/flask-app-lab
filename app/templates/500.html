@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}500 — Внутрішня помилка сервера{% endblock %}
+
+{% block content %}
+<div class="container text-center mt-5">
+    <h1 class="display-4 text-danger fw-bold">500</h1>
+    <h2>Внутрішня помилка сервера</h2>
+    <p class="lead text-secondary">Вибачте, під час обробки запиту сталася непередбачена помилка.</p>
+    <a href="{{ url_for('books.catalog') }}" class="btn btn-primary rounded-pill px-4 mt-3">Перейти до каталогу книг</a>
+</div>
+{% endblock %}

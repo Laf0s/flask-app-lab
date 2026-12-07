@@ -27,6 +27,7 @@
                 <div class="d-flex gap-2">
                     <a href="{{ url_for('products.edit_product_view', product_id=product.id) }}" class="btn btn-warning">Редагувати</a>
                     <form action="{{ url_for('products.delete_product_view', product_id=product.id) }}" method="POST" onsubmit="return confirm('Видалити цей товар безповоротно?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-danger">Видалити</button>
                     </form>
                 </div>
