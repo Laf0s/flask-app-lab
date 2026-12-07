@@ -1,119 +1,106 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+{% from "includes/_formhelpers.html" import render_field %}
 
-{% block title %}Профіль | {{ username }}{% endblock %}
+{% block title %}Account | {{ user.username }}{% endblock %}
 
 {% block content %}
-{# Динамічна адаптація контейнера під тему #}
-<div class="card p-4 border-0 shadow-sm rounded-3 {% if theme == 'dark' %}bg-dark text-light border border-secondary{% else %}bg-white text-dark{% endif %}">
-
-  {# Панель вибору кольорової схеми #}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="small fw-semibold">
-      Кольорова схема: <span class="badge {% if theme == 'dark' %}bg-light text-dark{% else %}bg-dark text-light{% endif %}">{{ theme }}</span>
-    </div>
-    <div class="btn-group btn-group-sm" role="group">
-      <a href="{{ url_for('users.set_theme', theme_name='light') }}" class="btn {% if theme == 'light' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        <i class="bi bi-sun-fill me-1"></i> Світла
-      </a>
-      <a href="{{ url_for('users.set_theme', theme_name='dark') }}" class="btn {% if theme == 'dark' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        <i class="bi bi-moon-stars-fill me-1"></i> Темна
-      </a>
-    </div>
-  </div>
-
-  {# Банер привітання #}
-  <div class="p-3 text-white rounded-1 d-flex align-items-center" style="background-color: #0d6efd; font-size: 1.5rem;">
-    <span class="fw-normal">Ласкаво просимо до сторінки</span>
-    <span class="ms-3 badge bg-dark bg-opacity-25 px-3 py-1 d-inline-flex align-items-center gap-2">
-      <i class="bi bi-people-fill"></i>
-      <span>{{ username }}!</span>
-    </span>
-  </div>
-
-  <div class="mt-3">
-    <p class="{% if theme == 'dark' %}text-light-emphasis{% else %}text-secondary{% endif %} small mb-2">
-      Тут ви можете отримати інформацію та вийти з системи.
-    </p>
-    <a href="{{ url_for('users.logout') }}" class="btn btn-danger btn-sm px-3">
-      Вийти
-    </a>
-  </div>
-
-  <hr class="my-4 {% if theme == 'dark' %}border-secondary{% endif %}">
-
-  {# 1. Форма: Додати кукі #}
-  <div class="mb-4">
-    <h5 class="fw-bold mb-2">Додати кукі:</h5>
-    <form method="POST" action="{{ url_for('users.add_cookie') }}">
-      <div class="row g-2 align-items-center mb-2">
-        <div class="col-md-4">
-          <label class="form-label small {% if theme == 'dark' %}text-light-emphasis{% else %}text-muted{% endif %} mb-1">Ключ кукі:</label>
-          <input type="text" class="form-control form-control-sm" name="key" required>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label small {% if theme == 'dark' %}text-light-emphasis{% else %}text-muted{% endif %} mb-1">Значення кукі:</label>
-          <input type="text" class="form-control form-control-sm" name="val">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label small {% if theme == 'dark' %}text-light-emphasis{% else %}text-muted{% endif %} mb-1">Термін дії (сек):</label>
-          <input type="number" class="form-control form-control-sm" name="max_age" placeholder="напр. 3600">
-        </div>
+<div class="container py-3" style="max-width: 960px;">
+  <div class="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Welcome, {{ user.username }}!</h1>
+        <p class="text-secondary mb-0">
+          <strong>Email:</strong> {{ user.email }}
+          {% if user.is_admin %}
+            <span class="badge bg-danger ms-2">Адміністратор</span>
+          {% endif %}
+        </p>
       </div>
-      <button type="submit" class="btn btn-success btn-sm px-3">
-        Додати кукі
-      </button>
-    </form>
-  </div>
-
-  {# 2. Форма: Видалити кукі за ключем #}
-  <div class="mb-4">
-    <h5 class="fw-bold mb-2">Видалити кукі за ключем:</h5>
-    <form method="POST" action="{{ url_for('users.delete_cookie_by_key') }}">
-      <div class="mb-2">
-        <label class="form-label small {% if theme == 'dark' %}text-light-emphasis{% else %}text-muted{% endif %} mb-1">Ключ кукі для видалення:</label>
-        <input type="text" class="form-control form-control-sm" name="key_to_delete" required>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('books.my_library') }}" class="btn btn-primary btn-sm rounded-pill px-3">Мої полиці</a>
+        <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Cookies & Тема</a>
+        <a href="{{ url_for('users.logout') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
       </div>
-      <button type="submit" class="btn btn-warning btn-sm px-3 text-dark">
-        Видалити кукі за ключем
-      </button>
-    </form>
+    </div>
+
+    <div class="mt-4">
+      <div class="d-flex justify-content-between small mb-1">
+        <span class="fw-semibold">Річна ціль читання: {{ stats.finished }} з {{ user.profile.yearly_goal }} книг</span>
+        <span class="fw-bold text-primary">{{ goal_percent }}%</span>
+      </div>
+      <div class="progress" style="height: 10px;">
+        <div class="progress-bar bg-primary" style="width: {{ goal_percent }}%"></div>
+      </div>
+    </div>
   </div>
 
-  {# 3. Форма: Видалити всі кукі #}
-  <div class="mb-4">
-    <h5 class="fw-bold mb-2">Видалити всі кукі:</h5>
-    <form method="POST" action="{{ url_for('users.delete_all_cookies') }}">
-      <button type="submit" class="btn btn-danger btn-sm px-3">
-        Видалити всі кукі
-      </button>
-    </form>
+  {# Картки статистики #}
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-success">{{ stats.finished }}</div>
+        <div class="small text-muted">Прочитано книг</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-primary">{{ stats.reading }}</div>
+        <div class="small text-muted">Читаю зараз</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-info">{{ stats.pages_read }}</div>
+        <div class="small text-muted">Прочитано сторінок</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card card-custom p-3 bg-white shadow-sm">
+        <div class="fs-3 fw-bold text-warning">{{ stats.reviews_count }}</div>
+        <div class="small text-muted">Написано рецензій</div>
+      </div>
+    </div>
   </div>
 
-  {# 4. Таблиця: Список всіх кукі #}
-  <div class="mb-2">
-    <h5 class="fw-bold mb-2">Список всіх кукі:</h5>
-    <div class="table-responsive">
-      <table class="table table-bordered table-sm align-middle {% if theme == 'dark' %}table-dark border-secondary{% else %}bg-white{% endif %}">
-        <thead class="{% if theme == 'dark' %}table-dark{% else %}table-light{% endif %}">
-          <tr>
-            <th scope="col" style="width: 30%;">Ключ</th>
-            <th scope="col">Значення</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for k, v in cookies.items() %}
-            <tr>
-              <td class="font-monospace small fw-semibold">{{ k }}</td>
-              <td class="font-monospace small text-break">{{ v }}</td>
-            </tr>
-          {% else %}
-            <tr>
-              <td colspan="2" class="text-center text-muted small py-3">Немає збережених cookies</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  <div class="row g-4">
+    <div class="col-md-5">
+      <div class="card card-custom p-4 bg-white shadow-sm h-100">
+        <h5 class="fw-bold mb-3">Розподіл полиць</h5>
+        <canvas id="shelvesChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="col-md-7">
+      <div class="card card-custom p-4 bg-white shadow-sm h-100">
+        <h5 class="fw-bold mb-3">Читацький профіль (One-to-One)</h5>
+        <form method="POST">
+          {{ form.hidden_tag() }}
+          {{ render_field(form.favorite_genre) }}
+          {{ render_field(form.yearly_goal) }}
+          {{ render_field(form.bio) }}
+          {{ form.submit(class="btn btn-primary rounded-pill px-4") }}
+        </form>
+      </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const ctx = document.getElementById('shelvesChart');
+  if (ctx && window.Chart) {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Хочу прочитати', 'Читаю', 'Прочитано'],
+        datasets: [{
+          data: [{{ stats.want_to_read }}, {{ stats.reading }}, {{ stats.finished }}],
+          backgroundColor: ['#6c757d', '#0d6efd', '#198754']
+        }]
+      }
+    });
+  }
+</script>
 {% endblock %}

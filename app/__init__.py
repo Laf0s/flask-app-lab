@@ -69,6 +69,9 @@ def create_app(config_name: str = None) -> Flask:
         from .books import models as book_models
         app.register_blueprint(books_bp)
 
+        from .api import api_bp
+        app.register_blueprint(api_bp)
+
         @app.errorhandler(404)
         def not_found(e):
             return render_template("404.html"), 404

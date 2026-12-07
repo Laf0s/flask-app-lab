@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, BooleanField, SubmitField
-from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Regexp
+from wtforms import StringField, PasswordField, BooleanField, SubmitField, TextAreaField, IntegerField
+from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Regexp, Optional, NumberRange
 from app import db
 from .models import User
 
@@ -75,3 +75,21 @@ class LoginForm(FlaskForm):
     )
     remember = BooleanField("Remember Me")
     submit = SubmitField("Login")
+
+class ProfileForm(FlaskForm):
+    bio = TextAreaField(
+        "Про себе (читацькі вподобання)",
+        validators=[Optional(), Length(max=500)],
+        render_kw={"rows": 3, "placeholder": "Улюблені автори, жанри, нотатки..."}
+    )
+    favorite_genre = StringField(
+        "Улюблений жанр",
+        validators=[Optional(), Length(max=80)],
+        render_kw={"placeholder": "Наприклад: Детективи, Наукова фантастика"}
+    )
+    yearly_goal = IntegerField(
+        "Річна ціль прочитаних книг",
+        validators=[DataRequired(), NumberRange(min=1, max=500)],
+        default=12
+    )
+    submit = SubmitField("Оновити профіль")

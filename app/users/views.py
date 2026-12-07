@@ -1,9 +1,12 @@
 from flask import request, render_template, redirect, url_for, flash, make_response
 from flask_login import login_user, logout_user, login_required, current_user
-from app import db
+from flask_mail import Message
+from app import db, mail
+from app.books.models import UserBook
 from . import users_bp
-from .models import User
-from .forms import RegistrationForm, LoginForm
+from .models import User, UserProfile
+from .forms import RegistrationForm, LoginForm, ProfileForm
+
 
 @users_bp.route("/hi/<string:name>")
 def greetings(name):
@@ -31,8 +34,20 @@ def register():
             password=""
         )
         user.set_password(form.password.data)
+        user.profile = UserProfile(yearly_goal=12)
         db.session.add(user)
         db.session.commit()
+
+        try:
+            msg = Message(
+                subject="Ласкаво просимо до Book Diary!",
+                recipients=[user.email],
+                body=f"Вітаємо, {user.username}! Ваш обліковий запис у Book Diary створено."
+            )
+            mail.send(msg)
+        except Exception:
+            pass
+
         flash(f"Account created for {user.username}!", "success")
         return redirect(url_for("users.login"))
 
@@ -60,10 +75,43 @@ def login():
     return render_template("login.html", form=form, title="Login")
 
 
-@users_bp.route("/account")
+@users_bp.route("/account", methods=["GET", "POST"])
 @login_required
 def account():
-    return render_template("account.html", user=current_user)
+    if not current_user.profile:
+        current_user.profile = UserProfile(yearly_goal=12)
+        db.session.commit()
+
+    form = ProfileForm(obj=current_user.profile)
+    if form.validate_on_submit():
+        current_user.profile.bio = form.bio.data
+        current_user.profile.favorite_genre = form.favorite_genre.data
+        current_user.profile.yearly_goal = form.yearly_goal.data
+        db.session.commit()
+        flash("Налаштування читацького профілю збережено!", "success")
+        return redirect(url_for("users.account"))
+
+    entries = db.session.scalars(
+        db.select(UserBook).where(UserBook.user_id == current_user.id)
+    ).all()
+
+    stats = {
+        "want_to_read": sum(1 for e in entries if e.status == "want_to_read"),
+        "reading": sum(1 for e in entries if e.status == "reading"),
+        "finished": sum(1 for e in entries if e.status == "finished"),
+        "pages_read": sum(e.current_page for e in entries),
+        "reviews_count": len(current_user.posts),
+    }
+    goal = current_user.profile.yearly_goal or 12
+    goal_percent = min(100, int((stats["finished"] / goal) * 100))
+
+    return render_template(
+        "account.html",
+        user=current_user,
+        form=form,
+        stats=stats,
+        goal_percent=goal_percent,
+    )
 
 
 @users_bp.route("/list")
@@ -84,12 +132,14 @@ def profile():
         theme=current_theme
     )
 
+
 @users_bp.route("/logout")
 @login_required
 def logout():
     logout_user()
     flash("You have successfully logged out.", "info")
     return redirect(url_for("users.login"))
+
 
 @users_bp.route("/cookie/add", methods=["POST"])
 @login_required
@@ -112,6 +162,7 @@ def add_cookie():
     flash(f"Куку '{key}' успішно збережено!", "success")
     return resp
 
+
 @users_bp.route("/cookie/delete-by-key", methods=["POST"])
 @login_required
 def delete_cookie_by_key():
@@ -129,6 +180,7 @@ def delete_cookie_by_key():
     flash(f"Куку '{key}' успішно видалено!", "info")
     return resp
 
+
 @users_bp.route("/cookie/delete-all", methods=["POST"])
 @login_required
 def delete_all_cookies():
@@ -139,6 +191,7 @@ def delete_all_cookies():
 
     flash("Всі користувацькі кукі видалено!", "info")
     return resp
+
 
 @users_bp.route("/theme/<string:theme_name>")
 @login_required
