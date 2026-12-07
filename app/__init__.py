@@ -3,6 +3,7 @@ from flask import Flask, render_template
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_login import LoginManager
+from flask_mail import Mail
 from sqlalchemy.orm import DeclarativeBase
 from dotenv import load_dotenv
 from .config import config_map
@@ -26,6 +27,7 @@ db = SQLAlchemy(model_class=Base)
 migrate = Migrate()
 bcrypt = Bcrypt()
 login_manager = LoginManager()
+mail = Mail()
 
 
 def create_app(config_name: str = None) -> Flask:
@@ -34,12 +36,14 @@ def create_app(config_name: str = None) -> Flask:
 
     app = Flask(__name__)
     app.config.from_object(config_map[config_name])
-    # print(f"Running in config: {config_name}")
+
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     db.init_app(app)
     migrate.init_app(app, db)
     bcrypt.init_app(app)
     login_manager.init_app(app)
+    mail.init_app(app)
 
     login_manager.login_view = "users.login"
     login_manager.login_message = "Будь ласка, увійдіть, щоб отримати доступ до цієї сторінки."
@@ -58,16 +62,15 @@ def create_app(config_name: str = None) -> Flask:
         app.register_blueprint(products_bp)
 
         from .posts import post_bp
-        from .posts import models
+        from .posts import models as post_models
         app.register_blueprint(post_bp)
+
+        from .books import books_bp
+        from .books import models as book_models
+        app.register_blueprint(books_bp)
 
         @app.errorhandler(404)
         def not_found(e):
             return render_template("404.html"), 404
-
-        # if config_name == "test":
-        #     print("Registered routes:")
-        #     for rule in app.url_map.iter_rules():
-        #         print(rule)
 
     return app
